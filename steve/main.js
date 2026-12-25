@@ -1,7 +1,7 @@
 "use strict";
 /* ===== 会話・メニュー・進行 ===== */
 const TITLED=/^s_(lake1|clock|crash)/;
-const FULL_SONGS=false;
+const FULL_SONGS=true;
 let pic=null;
 function drawPic(){const y0=clamp((H-330)/2,14,170);g.fillStyle=pic.bg||'#1a1030';g.fillRect(-OX,0,W,H);const i=im[pic.k];if(!i)return y0;const [sy,sh]=cropOf();
   g.save();g.globalAlpha=.28;g.filter='blur(14px)';g.imageSmoothingEnabled=true;const s=Math.max(W/320,H/sh)*1.1;gimg(i,0,sy,320,sh,160-160*s,H/2-sh*s/2,320*s,sh*s);g.restore();
