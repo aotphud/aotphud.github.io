@@ -59,18 +59,10 @@ def named(stats):
     return {s["name"] or "(不明)": s["count"] for s in stats if s["count"]}
 
 
-def main():
-    if not os.environ.get("GOATCOUNTER_TOKEN"):
-        sys.exit("GOATCOUNTER_TOKEN がまだ登録されていません（Settings → Secrets and variables → Actions）。")
-    today = datetime.now(JST).date()
-    monday = today - timedelta(days=today.weekday() + 7)
-    sunday = monday + timedelta(days=6)
+def collect(monday, sunday):
     rng = {"start": utc(monday), "end": utc(sunday, end=True)}
 
     total = get("/stats/total", **rng)
-    if sunday < COUNT_START:
-        print("接続できました。前の週は計測を始める前なので、保存しません。")
-        return
     hits = get("/stats/hits", limit=100, **rng)
     # 内訳はページの閲覧だけで数える（ボタンを押した記録が混ざると参照元が水増しされるため）
     ids = ",".join(str(h["path_id"]) for h in hits["hits"] if not h["event"])
@@ -84,7 +76,7 @@ def main():
     # 端末と国は GoatCounter 側が UTC の日単位で数えるため、上の数字とは最大9時間ずれる
     days = {"start": f"{monday}T00:00:00Z", "end": f"{sunday}T23:59:59Z"}
 
-    data = {
+    return {
         "week": f"{monday}/{sunday}",
         "collected_at": datetime.now(JST).isoformat(timespec="minutes"),
         "visits": total["total"] - total["total_events"],
@@ -95,6 +87,23 @@ def main():
         "devices": named(breakdown("sizes", **days)),
         "countries": named(breakdown("locations", limit=10, **days)),
     }
+
+
+def main():
+    if not os.environ.get("GOATCOUNTER_TOKEN"):
+        sys.exit("GOATCOUNTER_TOKEN がまだ登録されていません（Settings → Secrets and variables → Actions）。")
+    today = datetime.now(JST).date()
+    this_monday = today - timedelta(days=today.weekday())
+    if os.environ.get("GITHUB_EVENT_NAME") != "schedule":
+        # 手動や仕組みの変更で動かしたときは、今週の途中経過をログに出す（保存はしない）
+        now = collect(this_monday, this_monday + timedelta(days=6))
+        print("今週の途中経過:", json.dumps(now, ensure_ascii=False, indent=2))
+
+    monday, sunday = this_monday - timedelta(days=7), this_monday - timedelta(days=1)
+    if sunday < COUNT_START:
+        print("前の週は計測を始める前なので、保存しません。")
+        return
+    data = collect(monday, sunday)
     OUT.mkdir(parents=True, exist_ok=True)
     f = OUT / f"{monday}.json"
     f.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
