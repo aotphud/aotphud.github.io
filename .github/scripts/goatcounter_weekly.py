@@ -33,7 +33,7 @@ def get(path, **params):
             if e.code in (401, 403):
                 sys.exit(f"GoatCounter に拒否されました（{e.code}）。GOATCOUNTER_TOKEN と Read statistics の権限を確認してください。")
             if e.code != 429 and e.code < 500 or attempt == 3:
-                raise
+                sys.exit(f"GoatCounter のエラー {e.code}（{path}）: {e.read(500).decode(errors='replace')}")
         except urllib.error.URLError:
             if attempt == 3:
                 raise
