@@ -18,15 +18,36 @@ function say(name0,txt0){if(skipAll)return Promise.resolve();return new Promise(
    L.forEach((l,i)=>{text(l.slice(0,Math.max(0,k)),22,y+32+i*22,{s:14,w:600,b:0});k-=l.length+1});if(full){g.fillStyle=GOLD;const u=y+26+L.length*22+Math.sin(T*6)*1.5;g.beginPath();g.moveTo(288,u-5);g.lineTo(300,u-5);g.lineTo(294,u+1);g.fill()}
    text('Skip',312,Math.max(12,y-6),{a:'right',s:11,c:'#c9bfe0'})};
   const nx=(x,yy)=>{if(yy!==undefined&&x>262&&Math.abs(yy-clamp((H-330)/2,14,170)-(pic?cropOf()[1]:164)-10)<20){skipAll=true}else if(!full){full=true;return}clearIn();over=null;S.ui();r()};on.dir=()=>{};on.act=()=>nx();on.tap=nx;on.esc=()=>{skipAll=true;full=true;nx()}})}
-/* 縦に並ぶ大きなボタン。o.d は説明 */
+/* 縦に並ぶ大きなボタン。d は説明、go があれば画面を閉じずにその場で実行する */
 /* どの画面からでもタイトルへ。踊っている最中だけは、まず一時停止して確かめる */
 function goMenu(){if(atTop)return;if(G&&!G.over&&Clock.on&&!paused){pauseGame();return}
   epoch++;if(onLeave){const f=onLeave;onLeave=null;f()}if(G){clearInterval(G.upT);G.over=true;G.done=null}Clock.stop();storyStop();paused=false;G=null;skipAll=false;shake=0;parts.length=pops.length=0;clearIn();over=null;S.ok();if(ac&&ac.state!=='running')ac.resume();title()}
 function menu(title,items,o={}){return new Promise(r=>{let i=o.i||0;const h=o.h||(items[0].d!==undefined?54:42),gp=8,prev=scene,tot=items.length*(h+gp)+(title?34:0);const top=()=>o.y!==undefined?o.y(tot):Math.max(10,(H-tot)/2),t0=T;
   const rows=()=>{const y=top()+(title?34:0);return items.map((_,k)=>y+k*(h+gp))};
-  const go=k=>{if(items[k].off){S.bad();return}clearIn();over=null;S.ok();r(k)};
+  const go=k=>{if(items[k].off){S.bad();return}if(items[k].go){items[k].go();return}clearIn();over=null;S.ok();r(k)};
   over=()=>{if(!o.clear){g.fillStyle='rgba(20,10,34,.6)';g.fillRect(-OX,0,W,H)}o.draw&&o.draw(top());if(title)text(title,160,top()+20,{a:'center',s:18,c:GOLD});rows().forEach((y,k)=>{const it=items[k],s=k===i,e=Math.min(1,(T-t0)*5-k*.25);if(e<=0)return;g.globalAlpha=e*(it.off?.45:1);rr(30,y+3,260,h,12,'#1a1030');rr(30,y,260,h,12,s?GOLD:'#372a5e',s?CREAM:'#7a68ad',1.8);const c=s?INK:CREAM;if(it.d!==undefined){text(it.t,46,y+23,{s:15,c,b:0});text(it.d,46,y+42,{s:12,c,b:0,w:600});if(it.r)text(it.r,276,y+23,{a:'right',s:13,c:s?INK:GOLD,b:0})}else text(it.t,160,y+h/2+5.5,{a:'center',s:15,c,b:0});g.globalAlpha=1})};
   on.dir=d=>{if(d==='U'||d==='D'){do i=(i+(d==='D'?1:items.length-1))%items.length;while(items[i].off);S.ui()}};on.act=()=>{if(T-t0>.25)go(i)};on.tap=(x,y)=>{if(T-t0<.25||(o.tap&&o.tap(x,y)))return;const k=rows().findIndex(v=>y>=v-3&&y<v+h+4);if(k>=0&&x>20&&x<300){i=k;go(k)}};on.esc=o.esc?()=>{clearIn();over=null;r(-1)}:null})}
+/* ---- バンドのサイトへの案内 ---- 次のライブは公式サイトの Upcoming 表から読むので、サイトを直せばここも変わる */
+const GAME_URL='https://aotphud.github.io/steve/';
+let nextLive=null;
+async function loadLive(){try{const r=await fetch('../',{cache:'no-cache'});if(!r.ok)return;const doc=new DOMParser().parseFromString(await r.text(),'text/html'),today=new Date(Date.now()+9*36e5).toISOString().slice(0,10).replace(/-/g,'.');
+  const rows=[...doc.querySelectorAll('#live ~ table.t')].filter(t=>t.id!=='pastt').flatMap(t=>[...t.rows]).map(row=>{const[a,b]=row.cells;if(!b)return null;b.querySelectorAll('br').forEach(x=>x.replaceWith('\n'));const L=b.textContent.split('\n').map(s=>s.trim());return{date:a.textContent.trim(),place:L[0],open:L.find(s=>/^OPEN/.test(s))||'',solo:L.some(s=>s.includes('個人枠'))}});
+  nextLive=rows.filter(v=>v&&/^\d{4}\.\d\d\.\d\d/.test(v.date)&&v.date.slice(0,10)>=today).sort((a,b)=>a.date<b.date?-1:1)[0]||null}catch(e){}}
+/* 押した瞬間に呼ぶこと（後から開くとブラウザに止められる）。開けなければ同じ画面で移動する */
+const openPage=u=>{S.ok();const w=window.open(u,'_blank');if(w)try{w.opener=null}catch(e){}else location.href=u};
+const openLive=()=>openPage('../#live');
+const LB={x:10,w:300,h:40};
+const liveHit=(x,y,top)=>x>=LB.x&&x<=LB.x+LB.w&&y>=top&&y<=top+LB.h;
+function fitText(s,x,y,max,o){let z=o.s;for(;z>7;z-=.5){g.font=`${o.w||800} ${z}px ${FONT}`;if(g.measureText(s).width<=max)break}text(s,x,y,{...o,s:z,raw:1})}
+function liveBanner(top){const v=nextLive;rr(LB.x,top+3,LB.w,LB.h,11,'#1a1030');rr(LB.x,top,LB.w,LB.h,11,'#372a5e',GOLD,1.8);rr(LB.x+6,top+7,66,LB.h-14,8,GOLD);
+  fitText(tr(v?'Next live':'Our band'),LB.x+39,top+24,60,{a:'center',s:12,c:INK,b:0});
+  fitText(v?`${v.date}  ${v.place}`:'Aftermaths of the perfect horizontal urban development',LB.x+80,top+17,196,{s:13,b:0});
+  fitText(v?[v.open,v.solo?tr('Members play solo'):''].filter(Boolean).join(' ・ ')||tr('See the website'):tr('See the website'),LB.x+80,top+32,196,{s:10.5,b:0,w:600,c:'#c9bfe0'});
+  g.fillStyle=GOLD;g.beginPath();g.moveTo(LB.x+284,top+14);g.lineTo(LB.x+291,top+20);g.lineTo(LB.x+284,top+26);g.fill()}
+/* 物語を最後まで見た人だけに出す */
+const liveCard=()=>{skipAll=false;return menu('Come and dance with us!',[{t:'See live info',go:openLive},{t:'Back to title'}],{y:t=>(H-t)/2+30,draw:y=>liveBanner(y-52),tap:(x,y)=>{if(!liveHit(x,y,(H-134)/2+30-52))return false;openLive();return true}})};
+function shareX(q){const s=q.score.toLocaleString(),t=isJa()?`「夜通しの祭り」で${s}点！（第${q.wv}夜・最大の輪${q.big}人）\nSteve vs the traditional dance #アフタマちゃん`:`I scored ${s} on Night ${q.wv} of Dance All Night! Biggest circle: ${q.big}\nSteve vs the traditional dance #アフタマちゃん`;
+  openPage(`https://x.com/intent/post?text=${encodeURIComponent(t)}&url=${encodeURIComponent(GAME_URL)}`)}
 /* ---- 1ステージ ---- */
 function bindGame(){on.tap=null;on.dir=(d,l)=>G.dir(d,l);on.act=(x,y)=>{if(x>284&&y<36)pauseGame();else G.act()};on.esc=pauseGame}
 async function pauseGame(){if(paused||!G||G.over)return;paused=true;G.hold=true;clearIn();if(ac)await ac.suspend();const k=await menu('Taking a Break',[{t:'Keep dancing'},{t:'Start over'},{t:'Back to title'}]);paused=false;if(ac)await ac.resume();const q=G;q.hold=false;if(k===0)bindGame();else{q.over=true;Clock.stop();q.done(k===1?'retry':'quit')}}
@@ -36,14 +57,14 @@ async function play(st,ups){storyStop();for(;;){G=new Game(st,ups);const q=G;st.
    if(st.endless)q.upT=setInterval(async()=>{if(q.wantUp&&!q.over&&!paused){q.wantUp=0;paused=true;q.hold=true;if(ac)await ac.suspend();const u=await pickUp(q.ups);if(u)q.ups.push(u);if(u==='heart'){q.maxH++;q.hearts++}if(ac)await ac.resume();paused=false;q.hold=false;bindGame()}},200);
    const r=await p;clearInterval(q.upT);Clock.stop();clearIn();over=null;
    if(r==='retry')continue;if(r==='quit'){G=null;return null}
-   if(st.endless){const nb=q.score>store.best;store.best=Math.max(store.best,q.score);save();const k=await menu(nb&&q.score?'New best!':'Great dancing!',[{t:'One more time'},{t:'Back to title'}],{draw:y=>{text(`Night ${q.wv}   ${q.score.toLocaleString()}`,160,y-34,{a:'center',s:19});text(`Biggest circle ${q.big}   Best ${store.best.toLocaleString()}`,160,y-13,{a:'center',s:12})},y:t=>Math.max(80,(H-t)/2+20)});if(k===0)continue;G=null;return null}
+   if(st.endless){const nb=q.score>store.best;store.best=Math.max(store.best,q.score);save();const k=await menu(nb&&q.score?'New best!':'Great dancing!',[{t:'One more time'},{t:'Share on X',off:!q.score,go:()=>shareX(q)},{t:'Back to title'}],{tap:(x,y)=>{if(!liveHit(x,y,H/2+134))return false;openLive();return true},draw:y=>{liveBanner(H/2+134);text(`Night ${q.wv}   ${q.score.toLocaleString()}`,160,y-34,{a:'center',s:19});text(`Biggest circle ${q.big}   Best ${store.best.toLocaleString()}`,160,y-13,{a:'center',s:12})},y:t=>(H-t)/2+20});if(k===0)continue;G=null;return null}
    if(!r){const k=await menu('Shall we dance again?',[{t:'Start over'},{t:store.easy?'Turn off Easy':'Try again on Easy'},{t:'Back to title'}]);if(k===1){store.easy=store.easy?0:1;save()}if(k===2){G=null;return null}continue}
    await result(q);const x=q;G=null;return x}}}
 async function result(q){const st=q.st,ac2=Math.round(100*q.perf/Math.max(1,q.perf+q.good+q.off));const s=[[1,'Finish the dance'],[q.hurt===0,'Never get hit'],[st.three?st.three(q):q.n<=st.par,st.threeT||`Finish in ${st.par} beats`]];const n=s.filter(a=>a[0]).length;store.stars[st.id]=Math.max(store.stars[st.id]||0,n);save();
   const t0=T;await new Promise(r=>{over=()=>{g.fillStyle='rgba(20,10,34,.62)';g.fillRect(-OX,0,W,H);const y=Math.max(20,H/2-150);panel(24,y,272,270);text(st.name,160,y+30,{a:'center',s:18,c:GOLD});text(q.score.toLocaleString(),160,y+62,{a:'center',s:26});
    s.forEach((a,i)=>{const k=clamp((T-t0-.3-i*.25)*4,0,1),yy=y+96+i*30;star(54,yy-5,11*(a[0]?.4+.6*k:1),a[0]&&k>0);text(a[1],76,yy,{s:13.5,w:700,c:a[0]?CREAM:'#a99cc8',b:0})});
-   text(`Perfect ${ac2}%`,48,y+200,{s:12.5,b:0});text(`Biggest circle ${q.big}`,48,y+220,{s:12.5,b:0});text(`Best combo ${q.maxc}`,176,y+200,{s:12.5,b:0});text(`${q.n} beats`,176,y+220,{s:12.5,b:0});if(T-t0>1)text('Tap to go on',160,y+252,{a:'center',s:12,c:GOLD,b:0})};
-   on.dir=()=>{};on.act=on.tap=()=>{if(T-t0>.9){clearIn();over=null;S.ok();r()}}})}
+   text(`Perfect ${ac2}%`,48,y+200,{s:12.5,b:0});text(`Biggest circle ${q.big}`,48,y+220,{s:12.5,b:0});text(`Best combo ${q.maxc}`,176,y+200,{s:12.5,b:0});text(`${q.n} beats`,176,y+220,{s:12.5,b:0});if(T-t0>1)text('Tap to go on',160,y+252,{a:'center',s:12,c:GOLD,b:0});liveBanner(y+282)};
+   on.dir=()=>{};on.act=on.tap=(x,y)=>{if(T-t0>.9){if(y!==undefined&&liveHit(x,y,Math.max(20,H/2-150)+282)){openLive();return}clearIn();over=null;S.ok();r()}}})}
 function star(x,y,r,f){g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r*.48:r;g.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}g.closePath();g.fillStyle=f?GOLD:'#4a3a60';g.fill();g.strokeStyle=INK;g.lineWidth=1.5;g.stroke()}
 async function pickUp(ups){const c=Object.keys(UP).filter(k=>ups.filter(u=>u===k).length<UP[k].max).sort(()=>Math.random()-.5).slice(0,3);if(!c.length)return null;const k=await menu('Pick a new move',c.map(k=>({t:UP[k].n,d:UP[k].d,r:ups.includes(k)?'x2':''})));return c[k]}
 /* ---- 物語 ---- 曲の割り当て */
@@ -73,7 +94,7 @@ async function campaign(from){for(let i=from;i<8;i++){store.ch=i;save();skipAll=
 async function calib(){storyStop();const sv=store.off;store.off=0;onLeave=()=>{store.off=sv;save()};scene=()=>backdrop('bg_work',FL.wood);await new Promise(r=>{const e=[];Clock.start('port',100);let l=-9;const hit=()=>{const b=Clock.beat(),n=Math.round(b);if(b<2)return;e.push((b-n)*Clock.spb*1000);l=T;S.ui();if(e.length>=12){e.sort((a,b)=>a-b);store.off=clamp(Math.round(e.slice(3,9).reduce((a,b)=>a+b)/6),-150,300);save();clearIn();setTimeout(r,500)}};
   over=()=>{text('Fix the Timing',160,H*.25,{a:'center',s:20,c:GOLD});text('Tap the screen to the beat you hear',160,H*.25+30,{a:'center',s:13});const k=Math.max(0,1-(T-l)*5);g.beginPath();g.arc(160,H*.5,46+k*10,0,7);g.fillStyle=k?GOLD:'#372a5e';g.fill();g.strokeStyle=CREAM;g.lineWidth=3;g.stroke();text(`${e.length} / 12`,160,H*.5+7,{a:'center',s:20,c:k?INK:CREAM,b:0})};on.act=on.tap=hit;on.dir=()=>hit();on.esc=()=>{store.off=sv;clearIn();r()}});Clock.stop();over=null;onLeave=null}
 const open2=()=>!!(store.ends.a||store.ends.b);
-const setLang=l=>{store.lang=l;save();document.documentElement.lang=l};
+const setLang=l=>{store.lang=l;store.langSet=1;save();document.documentElement.lang=l};
 async function title(){for(;;){skipAll=false;G=null;pic=null;story('title');const low=t=>Math.max(H-t-12,100),low0=(FULL_SONGS?6:5)*46+12;
   scene=()=>{const p=W<=330,q=g.createLinearGradient(0,0,0,H);q.addColorStop(0,'#1f7ccf');q.addColorStop(.55,'#6fc0ea');q.addColorStop(1,'#243a78');g.fillStyle=q;g.fillRect(-OX,0,W,H);
    const i=im.s_title2;if(p){const k=Math.max(320/215,(H-30)/386),dy=-46;g.drawImage(i,160-107.5*k,dy,215*k,386*k);const a=g.createLinearGradient(0,H-low0-130,0,H-low0+70);a.addColorStop(0,'#2a1f5200');a.addColorStop(.62,'#2a1f52b0');a.addColorStop(1,'#2a1f52');g.fillStyle=a;g.fillRect(0,H-low0-130,320,low0+130)}
@@ -81,10 +102,10 @@ async function title(){for(;;){skipAll=false;G=null;pic=null;story('title');cons
    const ly=p?H-low0-74:84;text('Steve',160,ly+18,{a:'center',s:58,c:GOLD,b:13,raw:1});text('vs the traditional dance',160,ly+46,{a:'center',s:21})};
   const tot=Object.values(store.stars).reduce((a,b)=>a+b,0);
   const it=[{t:store.ch>0&&store.ch<8?`Steve's Story: Chapter ${store.ch+1}`:"Steve's Story"},{t:!open2()?'???  (finish Steve\'s Story)':store.ch2>0&&store.ch2<5?`Aftermaths: Chapter ${store.ch2+1}`:'Aftermaths',off:!open2()},{t:'Chapters',off:!Object.keys(store.stars).length},{t:store.best?`Dance All Night (${store.best.toLocaleString()})`:'Dance All Night'},...(FULL_SONGS?[{t:'Listening Room'}]:[]),{t:'Settings'}];
-  atTop=true;const k=await menu('',it,{clear:1,h:38,i:open2()&&store.ch>=8&&store.ch2<5?1:0,y:low,draw:()=>{if(tot){star(262,18,8,1);text(`${tot} / 39`,274,22,{s:12})}}});
+  atTop=true;const k=await menu('',it,{clear:1,h:38,i:open2()&&store.ch>=8&&store.ch2<5?1:0,y:low,tap:(x,y)=>{if(!liveHit(x,y,6))return false;openLive();return true},draw:()=>{liveBanner(6);if(tot){star(262,60,8,1);text(`${tot} / 39`,274,64,{s:12})}}});
   atTop=false;
-  if(k===0){if(store.ch>=8||store.ch===0){store.ch=0;if(!open2())store.ups=[];save();const e=await menu('How hard?',[{t:'Easy',d:'More time, more hearts, longer light'},{t:'Normal',d:'The best way to play'}],{i:1});store.easy=e===0?1:0;save()}await campaign(store.ch)}
-  else if(k===1)await campaign2(store.ch2>=5?0:store.ch2);
+  if(k===0){if(store.ch>=8||store.ch===0){store.ch=0;if(!open2())store.ups=[];save();const e=await menu('How hard?',[{t:'Easy',d:'More time, more hearts, longer light'},{t:'Normal',d:'The best way to play'}],{i:1});store.easy=e===0?1:0;save()}await campaign(store.ch);if(store.ch>=8)await liveCard()}
+  else if(k===1){await campaign2(store.ch2>=5?0:store.ch2);if(store.ch2>=5)await liveCard()}
   else if(k===2)await chapters();
   else if(k===3){await play(ENDLESS,[])}
   else if(k===4&&FULL_SONGS)await listen();
@@ -92,4 +113,4 @@ async function title(){for(;;){skipAll=false;G=null;pic=null;story('title');cons
 async function chapters(){let L=STAGES,part=0;if(open2()){const p=await menu('Chapters',[{t:"Steve's Story"},{t:'Aftermaths'},{t:'Back'}]);if(p===2)return;if(p===1){L=STAGES2;part=1}}
   const mx=Math.max(part?store.ch2:store.ch,...L.map((s,i)=>store.stars[s.id]?i+1:0));const it=L.map((s,i)=>({t:i<=mx?`${i+1}  ${s.name}  ${'★'.repeat(store.stars[s.id]||0)}`:`${i+1}  ???`,off:i>mx||(i===7&&!store.stars.boss)}));it.push({t:'Back'});const k=await menu(part?'Aftermaths':"Steve's Story",it,{h:Math.min(40,(H-70)/9-8)});if(k===L.length)return;await play(L[k],store.ups);story('title');G=null}
 (async()=>{fit();let ready=false;scene=()=>{g.fillStyle='#243a78';g.fillRect(-OX,0,W,H);text('Steve',160,H*.36+18,{a:'center',s:58,c:GOLD,b:13,raw:1});text('vs the traditional dance',160,H*.36+46,{a:'center',s:21});if(!ready){rr(90,H*.6,140,10,5,'#1a1030');rr(91,H*.6+1,Math.max(8,138*loaded/NAMES.length),8,4,GOLD)}else if(T%1.2<.85)text('Tap to start',160,H*.62,{a:'center',s:16})};
-  requestAnimationFrame(frame);document.documentElement.lang=store.lang;await loadAll();makeGray();ready=true;await new Promise(r=>{on.dir=on.act=on.tap=()=>r()});clearIn();initAudio();S.ok();await title()})();
+  requestAnimationFrame(frame);document.documentElement.lang=store.lang;loadLive();await loadAll();makeGray();ready=true;await new Promise(r=>{on.dir=on.act=on.tap=()=>r()});clearIn();initAudio();S.ok();await title()})();

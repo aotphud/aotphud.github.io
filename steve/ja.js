@@ -2,6 +2,13 @@
 /* 日本語の文章。英語の文を手がかりに引く */
 const JA={
 "Menu": "メニュー",
+"Next live": "次のライブ",
+"Our band": "バンド",
+"Members play solo": "メンバーが個人枠で出演",
+"See the website": "公式サイトを見る",
+"Come and dance with us!": "次は、ライブで踊ろう！",
+"See live info": "ライブ情報を見る",
+"Share on X": "Xでシェア",
 "Long Trail": "長いステップ",
 "Your light trail is 2 tiles longer": "足あとの光が ＋2マス",
 "Perfect Rhythm": "絶対リズム",
