@@ -32,7 +32,7 @@ def get(path, **params):
         except urllib.error.HTTPError as e:
             if e.code in (401, 403):
                 sys.exit(f"GoatCounter に拒否されました（{e.code}）。GOATCOUNTER_TOKEN と Read statistics の権限を確認してください。")
-            if e.code != 429 and e.code < 500 or attempt == 3:
+            if e.code not in (404, 429) and e.code < 500 or attempt == 3:  # 404 が一時的に返ることがある
                 sys.exit(f"GoatCounter のエラー {e.code}（{path}）: {e.read(500).decode(errors='replace')}")
         except urllib.error.URLError:
             if attempt == 3:
@@ -56,7 +56,11 @@ def host(name):
 
 
 def named(stats):
-    return {s["name"] or "(不明)": s["count"] for s in stats if s["count"]}
+    # 端末の種類は name が空で、id（phone / desktop など）だけが入っている
+    out = Counter()
+    for s in stats:
+        out[s["name"] or s.get("id") or "(不明)"] += s["count"]
+    return dict(+out)
 
 
 def collect(monday, sunday):
