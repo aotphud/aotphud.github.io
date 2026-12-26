@@ -9,6 +9,8 @@ let epoch=0,atTop=true,onLeave=null;
 const sleep=ms=>{const e=epoch;return new Promise(r=>setTimeout(()=>{if(e===epoch)r()},ms/(window.__fast||1)))};
 let store={ch:0,ups:[],stars:{},best:0,off:0,tick:1,easy:0,ends:{},ch2:0,lang:'en'};
 try{Object.assign(store,JSON.parse(localStorage.getItem('steve-ring')||'{}'))}catch(e){}
+/* ボタンで選ぶまでは、端末の言語に合わせる */
+if(!store.langSet&&store.lang!=='ja')store.lang=/^ja/i.test(navigator.language||'')?'ja':'en';
 const save=()=>{try{localStorage.setItem('steve-ring',JSON.stringify(store))}catch(e){}};
 const im={},NAMES=['cast2','bg_work','bg_port','bg_fest','bg_evac','bg_hill','bg_battle','c_flat','c_market','c_chapel','c_bar','c_mount','c_tower','s_title2','s_teach','s_laugh3','s_hangar','s_launch','s_repair','s_plaque','s_lake1','s_clock','s_crash','s_hatch','s_refuse','s_circle','s_wake','s_summit','s_letters','s_onehill','f_wood','f_stone','f_nstone','f_metal','f_grass','f_lines','f_chapel','f_bar','f_rockf','f_tile'];
 let loaded=0;const loadAll=()=>Promise.all(NAMES.map(k=>new Promise(r=>{const i=new Image;i.onload=i.onerror=()=>{loaded++;r()};i.src=`assets/${k}.webp`;im[k]=i})));
