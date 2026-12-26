@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Aftermaths of the perfect horizontal urban development</title>
 <meta name="description" content="東京、京王線沿線を中心に活動するアシッドサンババンド Aftermaths of the perfect horizontal urban development（完全に水平な都市開発の余波）の公式サイト。">
+<link rel="canonical" href="https://aotphud.github.io/">
 <meta property="og:title" content="Aftermaths of the perfect horizontal urban development">
 <meta property="og:description" content="東京、京王線沿線を中心に活動するアシッドサンババンド Aftermaths of the perfect horizontal urban development（完全に水平な都市開発の余波）の公式サイト。">
 <meta property="og:type" content="website">
@@ -168,7 +169,20 @@ document.getElementById('pastt').innerHTML=P.map(r=>'<tr><td>'+r[0]+'</td><td><b
 const g=k=>{try{return localStorage.getItem(k)}catch(e){return null}},s=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const n=(+g('aot_cnt')||0)+1;s('aot_cnt',n);
 document.getElementById('cnt').textContent=String(n).padStart(6,'0');
+/* アクセス計測（GoatCounter）。リンクはURLで見分けるので、Live欄を書き換えても計測は続く */
+const ev=p=>{try{window.goatcounter.count({path:p,title:p,event:true})}catch(e){}};
+const live=document.getElementById('live'),con=document.getElementById('contact');
+const inLive=a=>live.compareDocumentPosition(a)&4&&con.compareDocumentPosition(a)&2;
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href]');if(!a)return;const h=a.getAttribute('href');
+  if(/^steve\//.test(h))ev('site-game');
+  else if(h==='#live')ev('site-live-menu');
+  else if(/^https:\/\/(www\.)?instagram\.com\//.test(h))ev('site-instagram');
+  else if(/^https:\/\/(x|twitter)\.com\//.test(h))ev('site-x');
+  else if(/^https?:/.test(h)&&inLive(a))ev('site-live-ticket')});
+/* 計測の読み込みが済んでから見始める（#live へ直接来た人も数えるため） */
+addEventListener('load',()=>{const t=document.querySelector('#live ~ table.t');if(!t||!window.IntersectionObserver)return;const o=new IntersectionObserver(r=>{if(r.some(x=>x.isIntersecting)){o.disconnect();ev('site-live-view')}},{threshold:.3});o.observe(t)});
 }
 </script>
+<script data-goatcounter="https://aotphud.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>
