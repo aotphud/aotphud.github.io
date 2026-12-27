@@ -49,7 +49,8 @@ const STAGES=[
 ];
 /* 夜通しの祭り：10夜ごとに拍子が変わる。j は日本語の呼び名、d はスティーブの説明。最後まで行ったら21/8からくり返す */
 const METERS=[M44,
- {...meter('3/4',1,[4,4,4]),d:'A waltz! Count to three,\nnot to four.'},
+ /* 均等な3拍だと4/4と押す間隔が同じになるので、2小節目は同じ長さを2歩で踏む（ヘミオラ） */
+ {...meter('3/4',1,[4,4,4],[6,6]),d:'A waltz! Three short ones,\nthen two looong ones.'},
  {...meter('4/4 triplets',3,[12,12,8,8,8]),j:'4/4＋三連符',d:'One, two, ta-ta-ta!\nThree quick steps in two beats.'},
  {...meter('7/8',1,[4,4,6]),d:'Short, short, looong.\nWait a little on the last one!'},
  {...meter('4/4 fives',5,[20,20,20,20],[16,16,16,16,16]),j:'4/4＋五連符',d:'Four steps, then five steps\nin the same time. Squeeze them in!'},
