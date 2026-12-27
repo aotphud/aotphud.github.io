@@ -67,21 +67,42 @@ function synthStep(s,i,t,L,spb){const st=((i%16)+16)%16,bar=(((i>>4)%8)+8)%8,c=s
     if(L>=5){const n=c[(i%4===3?1:i%3)]+24;osc(hz(n),t,.1,'square',.022,band,2600)}
     if(L>=8&&i%2===0){const n=s.m[(bar*8+st/2)|0];if(n)osc(hz(n+(n%12===0||n%12===5||n%12===7?4:3)),t,spb*.7,'triangle',.08)}
     if(L>=8&&st===0&&bar%4===0)hiss(t,.9,.16,'highpass',5000)}
-const Clock={on:false,spb:.5,layer:0,rate:1,v:null,key:null,
+/* 変拍子の伴奏。g は「1拍の長さ（16分音符いくつ分か）」の並びで、句ごとに和音が変わる。長い拍は最後の8分でハットが開く */
+function synthOdd(s,i,t,L,spb,m){const bn=Math.floor(i/m.len);let r=i-bn*m.len,ph=0;while(r>=m.pl[ph])r-=m.pl[ph++];const g=m.p[ph],bar=(bn*m.p.length+ph)%8,c=s.c[bar];let k=0,o=r;while(o>=g[k])o-=g[k++];
+    const top=r===0,last=k===g.length-1;
+    if(o===0){kick(t,top?1:.6);if(k%2||(last&&g.length>2))snare(t,.28);osc(hz((k%2?c[2]:c[0])-12+(c[0]<40?12:0)),t,spb*.6,'triangle',top?.46:.36)}
+    if(o===2)hat(t,.17);if(o===4){hiss(t,.12,.16,'highpass',6500);osc(hz(c[0]),t,spb*.3,'triangle',.22)}if(L>3&&i%2)hat(t,.05);
+    if(L>=1&&o===2)for(const n of c)osc(hz(n+12),t,spb*.4,'sawtooth',.045,band,1300);
+    const n=i%2===0&&s.m[bar*8+(r/2%8)];if(n&&(L>=2||bar<2||L===0&&bar%4===0))lead(s.lead,n,t,spb*.85);
+    if(L>=5)osc(hz(c[i%4===3?1:i%3]+24),t,.1,'square',.022,band,2600);
+    if(L>=8&&n)osc(hz(n+(n%12===0||n%12===5||n%12===7?4:3)),t,spb*.7,'triangle',.08);
+    if(L>=8&&top&&bar%4===0)hiss(t,.9,.16,'highpass',5000)}
+/* 拍子。p は句の並び、句は拍の長さの並び（4＝ふつうの拍、6＝1.5倍の長い拍）。
+   q は16分音符1つを何目盛りに割るか。連符では q を3や5にして、伴奏は4/4のまま足だけが連符を踏む */
+const meter=(n,q,...p)=>{const g=p.flat(),at=[0];for(const v of g)at.push(at[at.length-1]+v);return{n,q,p,g,at,len:at[g.length],pl:p.map(a=>a.reduce((x,y)=>x+y,0))}};
+const M44=meter('4/4',1,[4,4,4,4]);
+const Clock={on:false,spb:.5,layer:0,rate:1,v:null,key:null,m:M44,b1:0,
   async load(k){if(window.__clk||!ac||SONGS[k])return;this.buf=null;try{this.buf=await loadTrack(k)}catch(e){this.buf=null}},
   /* beat 0 は曲の最初のループ頭。その前の4拍がカウント */
-  start(k,bpm){this.stop();this.key=k;this.sy=null;if(SONGS[k]){this.sy=prep(k);this.T=null;this.rate=1;this.avg=this.spb=60/(bpm||this.sy.bpm);this.t0=now()+.2;this.b0=-4;this.next=-16;this.layer=0;this.on=true;this.tk=-99;if(band&&ac)band.frequency.setTargetAtTime(20000,ac.currentTime,.05);return}
+  start(k,bpm){this.stop();this.key=k;this.sy=null;if(SONGS[k]){this.sy=prep(k);this.T=null;this.avg=60/(bpm||this.sy.bpm);this.layer=0;this.run(M44,1,0);return}
     const T=TRACKS[k];this.T=T;this.n=T.beats.length-1-T.lead;this.rate=1;this.avg=(T.b-T.a)/this.n;this.spb=this.avg;this.t0=now()+.12;this.u0=0;this.layer=0;this.lv=-1;this.on=true;this.tk=-99;
     if(ac&&this.buf&&!window.__clk){this.v=voice(this.buf,k,this.t0,0,.85,.03);this.open(0)}},
+  /* 書き下ろしの曲を拍子 m、速さ r で鳴らす。1小節以上（4拍以上）のカウントのあと、拍 b1 から始まる */
+  run(m,r,b1){this.m=m;this.b1=b1;this.rate=r;this.spb=this.avg/r;this.t0=now()+.2;this.s0=this.next=-m.len*Math.ceil(4/m.g.length);this.on=true;this.tk=-99;if(band&&ac)band.frequency.setTargetAtTime(20000,ac.currentTime,.05)},
+  /* 拍 ⇔ 16分音符の位置。拍の長さが不ぞろいでも、拍の番号は1ずつ進む */
+  toBeat(s){const m=this.m,w=Math.floor(s/m.len),r=s-w*m.len;let i=0;while(i<m.g.length-1&&r>=m.at[i+1])i++;return this.b1+w*m.g.length+i+(r-m.at[i])/m.g[i]},
+  toStep(b){const m=this.m,N=m.g.length;b-=this.b1;const w=Math.floor(b/N),r=b-w*N,i=Math.min(N-1,Math.floor(r));return w*m.len+m.at[i]+(r-i)*m.g[i]},
+  /* 拍 n からのずれ（秒） */
+  err(b,n){return this.sy?(this.toStep(b)-this.toStep(n))*this.spb/4/this.m.q:(b-n)*this.spb},
   stop(){this.on=false;hush(this.v,.35);this.v=null},
-  tempo(r){const t=now();if(this.sy){const b=this.b0+(t-this.t0)/this.spb;this.b0=b;this.t0=t;this.spb=this.avg/r;return}this.u0+=(t-this.t0)*this.rate;this.t0=t;this.rate=r;this.spb=this.avg/r;if(this.v)this.v.s.playbackRate.setValueAtTime(r,t)},
-  at(t){if(this.sy)return this.b0+(t-this.t0)/this.spb;const T=this.T;let u=this.u0+(t-this.t0)*this.rate,w=0;const L=T.b-T.a;if(u>=T.b){w=Math.floor((u-T.a)/L);u-=w*L}
+  tempo(r){const t=now();if(this.sy){this.s0+=(t-this.t0)/this.spb*4*this.m.q;this.t0=t;this.rate=r;this.spb=this.avg/r;return}this.u0+=(t-this.t0)*this.rate;this.t0=t;this.rate=r;this.spb=this.avg/r;if(this.v)this.v.s.playbackRate.setValueAtTime(r,t)},
+  at(t){if(this.sy)return this.toBeat(this.s0+(t-this.t0)/this.spb*4*this.m.q);const T=this.T;let u=this.u0+(t-this.t0)*this.rate,w=0;const L=T.b-T.a;if(u>=T.b){w=Math.floor((u-T.a)/L);u-=w*L}
     const B=T.beats;let i=Math.floor((u-B[0])/this.avg);i=Math.max(0,Math.min(B.length-2,i));while(i>0&&B[i]>u)i--;while(i<B.length-2&&B[i+1]<=u)i++;return i-T.lead+(u-B[i])/(B[i+1]-B[i])+w*this.n},
   raw(){return this.at(now())},
-  beat(){return this.at(now()-lat()-store.off/1000)},
+  beat(ago=0){return this.at(now()-lat()-store.off/1000-ago)},
   open(n){if(this.lv===n||!band)return;this.lv=n;band.frequency.setTargetAtTime([2600,4200,6500,10000][n]||20000,ac.currentTime,.25)},
   pump(){if(!this.on||!ac||ac.state!=='running'||window.__clk)return;
-    if(this.sy){for(;;){const t=this.t0+(this.next/4-this.b0)*this.spb;if(t>ac.currentTime+.13)break;if(t>ac.currentTime-.03){const at=Math.max(t,ac.currentTime);if(this.next<0){if(this.next%4===0){osc(this.next===-16?1700:1250,at,.05,'triangle',.5,sfx);hiss(at,.02,.2,'highpass',5000,sfx)}}else synthStep(this.sy,this.next,at,this.layer,this.spb)}this.next++}return}
+    if(this.sy){for(;;){const t=this.t0+(this.next-this.s0)*this.spb/4/this.m.q;if(t>ac.currentTime+.13)break;if(t>ac.currentTime-.03){const at=Math.max(t,ac.currentTime);const m=this.m;if(this.next<0){const r=(this.next%m.len+m.len)%m.len;if(m.at.includes(r)){osc(r?1250:1700,at,.05,'triangle',.5,sfx);hiss(at,.02,.2,'highpass',5000,sfx)}}else if(m===M44)synthStep(this.sy,this.next,at,this.layer,this.spb);else if(m.q>1){if(this.next%m.q===0)synthStep(this.sy,this.next/m.q,at,this.layer,this.spb);const r=this.next%m.len;if(m.at.includes(r)){osc(r?1250:1700,at,.05,'triangle',.3,sfx);hiss(at,.02,.1,'highpass',5000,sfx)}}else synthOdd(this.sy,this.next,at,this.layer,this.spb,m)}this.next++}return}
     this.open(Math.min(4,this.layer));
     /* 拍の目じるし（木の音）。複雑なリズムでも足場になる */
     if(store.tick===0)return;const b=this.raw(),n=Math.ceil(b);if(n>this.tk&&(n-b)*this.spb<.12){if(this.tk>-99||b<0){const t=ac.currentTime+(n-b)*this.spb;osc(n%4?1250:1700,t,.045,'triangle',n<0?.5:.2,sfx);hiss(t,.02,n<0?.2:.08,'highpass',5000,sfx)}this.tk=n}}

@@ -47,8 +47,31 @@ const STAGES=[
  bossHit(q){const b=q.bs;b.hp--;b.hit=T;q.marks=[];q.stun=q.n+6;shake=6;S.boom();q.score+=1500*q.mult();burst(b.dx,b.dy-40,40,PETAL,160);pop(['','His armor is glowing!','He is slowing down!'][b.hp]||'You reached him!',b.dx,b.dy-80,{z:18,d:1.4});if(b.hp<=0)b.down=1;else b.mv=q.n+3},
  goal:q=>q.bs.down,status:q=>['Circle the Knight',q.fol.length/6,`${q.fol.length} friends`,ROSE]}
 ];
-const ENDLESS={id:'endless',tex:'nstone',name:'Dance All Night',place:'The Endless Festival',bg:'bg_fest',floor:FL.night,song:'fest',at:[3,5],obst:[[0,2],[7,6]],ob:'lamp',endless:1,
- init(q){q.wv=1;q.got=0;q.wg=6;q.rt=1;keep(q,5)},
- onCap(q,ok){q.got+=ok.length;if(q.got>=q.wg){q.got=0;q.wv++;q.wg=Math.min(16,6+q.wv);const k=q.fol.length;q.score+=k*k*20;for(const e of q.fol)burst(e.dx,e.dy-20,5,PETAL);q.fol=[];q.marks=[];q.rt=Math.min(1.3,q.rt+.03);Clock.tempo(q.rt);setTimeout(()=>pop(`Night ${q.wv}! Faster!`,160,BY+70,{z:18,d:1.6}),300);if(q.wv%4===0&&q.hearts<q.maxH)q.hearts++;if(q.wv%2===1)q.wantUp=1}},
- tick(q,n){const w=q.wv;if(n%4===0)keep(q,Math.min(7,4+(w>>1)));if(n%6===0&&q.ents.filter(e=>e.foe).length<Math.min(5,(w+1)>>1))foe(q,w>2&&ri(2)?'chaser':'guard',{per:w>5?2:3});if(w>1&&n%8===0)shell(q,1+(w>>1),{plus:w>4});if(w>3&&n%16===4)beam(q,ri(2),ri(8),5)},
- goal:()=>false,status:q=>[`Night ${q.wv}`,q.got/q.wg,`${q.got} / ${q.wg}`]};
+/* 夜通しの祭り：10夜ごとに拍子が変わる。j は日本語の呼び名、d はスティーブの説明。最後まで行ったら21/8からくり返す */
+const METERS=[M44,
+ {...meter('3/4',1,[4,4,4]),d:'A waltz! Count to three,\nnot to four.'},
+ {...meter('4/4 triplets',3,[12,12,8,8,8]),j:'4/4＋三連符',d:'One, two, ta-ta-ta!\nThree quick steps in two beats.'},
+ {...meter('7/8',1,[4,4,6]),d:'Short, short, looong.\nWait a little on the last one!'},
+ {...meter('4/4 fives',5,[20,20,20,20],[16,16,16,16,16]),j:'4/4＋五連符',d:'Four steps, then five steps\nin the same time. Squeeze them in!'},
+ {...meter('21/8',1,[4,4,6],[6,4,4],[4,6,4]),d:'Three sevens in a row!\nThe looong step moves every time.'},
+ {...meter('8/8',1,[6,6,4]),d:'Looong, looong, short.\nThat is the samba in my gears!'},
+ {...meter('13/8',1,[6,4,6],[4,6]),d:'Looong, short, looong, short, looong.\nThen start again with looong!'},
+ {...meter('15/8',1,[4,4,4],[6,6,6]),d:'Three short ones,\nthen three looong ones.'},
+ {...meter('4/4 threes and fives',15,[60,60,40,40,40],[48,48,48,48,48]),j:'4/4＋三連＋五連',d:'One, two, ta-ta-ta!\nThen five steps in one bar!'},
+ {...meter('5/8',1,[4,6]),d:'Short, looong. Short, looong.\nLike walking with one big shoe!'},
+ {...meter('17/8',1,[4,4,6],[4,6],[4,6]),d:'One seven and two fives.\nEven I have to count this one!'}];
+const meterOf=w=>{const k=(w-1)/10|0;return METERS[k<12?k:5+(k-5)%7]};
+const meterName=m=>isJa()?m.j||m.n+'拍子':m.n;
+/* 同じ拍子の中では1夜ごとに速くなり、拍子が変わると少し戻る。連符は1歩が短いので、ゆっくりめ */
+const tempoOf=w=>{const k=(w-1)%10;return meterOf(w).q>1?.9+.025*k:Math.min(1.3,1+.015*((w-1)/10|0)+.03*k)};
+/* 空襲。10夜までは今までどおり増え、その先はゆっくり増えて9発（広い盤面では28発）で止まる。11夜からは、着弾までに歩いて入れる場所に、輪を1つ描ける3×3の安全地帯が必ず残る */
+const raid=(q,w)=>{const at=q.marks.length;shell(q,w<=10?1+(w>>1):BIG>1?Math.min(28,16+((w-50)/8|0)):Math.min(9,6+((w-10)/15|0)),{plus:w>4});if(w<=10)return;
+  /* near：3歩以内に行けるマス。動けないほど囲まれていたら、足もとを空ける */
+  let near=new Set([ck(q.p.x,q.p.y)]);for(let i=0;i<3;i++)for(const c of [...near])for(const d in DIR){const x=c%CO+DIR[d][0],y=(c/CO|0)+DIR[d][1];if(!q.solid(x,y))near.add(ck(x,y))}
+  const far=(x,y)=>Math.max(Math.abs(x-q.p.x),Math.abs(y-q.p.y));let best=[],bd=99;for(let y=1;y<RO-1;y++)for(let x=1;x<CO-1;x++){const f=far(x,y);if(f>3||(near.size>1&&f<2)||!q.open(x,y)||![...near].some(c=>Math.abs(c%CO-x)<2&&Math.abs((c/CO|0)-y)<2))continue;const e=q.at(x,y),d=(e&&!e.foe?0:4)+f;if(d<bd){bd=d;best=[]}if(d===bd)best.push([x,y])}
+  if(!best.length)return;const[a,b]=pick(best);for(const m of q.marks.slice(at))m.cells=m.cells.filter(c=>Math.abs(c[0]-a)>1||Math.abs(c[1]-b)>1)};
+const ENDLESS={id:'endless',tex:'nstone',name:'Dance All Night',place:'The Endless Festival',bg:'bg_fest',floor:FL.night,song:'fest',at:[3,5],obst:[[0,2],[7,6]],ob:'lamp',endless:1,streak:10,
+ init(q){q.wv=1;q.got=0;q.wg=6;q.hint='Hit 10 Perfects in a row\nto fill up your BIG POSE!';keep(q,5)},
+ onCap(q,ok){q.got+=ok.length;if(q.got>=q.wg){q.got=0;q.wv++;q.wg=Math.min(16,6+q.wv);const k=q.fol.length;q.score+=k*k*20;for(const e of q.fol)burst(e.dx,e.dy-20,5,PETAL);q.fol=[];q.marks=[];if(meterOf(q.wv)!==Clock.m)q.lesson=1;else{Clock.tempo(tempoOf(q.wv));setTimeout(()=>pop(`Night ${q.wv}! Faster!`,160,BY+70,{z:18,d:1.6}),300)}if(q.wv%4===0&&q.hearts<q.maxH)q.hearts++;if(q.wv%2===1)q.wantUp=1}},
+ tick(q,n){const w=q.wv;if(n===20)q.hint=null;if(n%4===0)keep(q,BIG>1?16:Math.min(7,4+(w>>1)));if(n%6===0&&q.ents.filter(e=>e.foe).length<(BIG>1?9:Math.min(5,(w+1)>>1)))foe(q,w>2&&ri(2)?'chaser':'guard',{per:w>5?2:3});if(w>1&&n%8===0)raid(q,w);if(w>3&&n%16===4)for(let i=0;i<BIG*2-1;i++){const row=ri(2);beam(q,row,ri(row?RO:CO),5)}},
+ goal:()=>false,status:q=>[`Night ${q.wv}${q.wv>10?`  ${meterName(meterOf(q.wv))}`:''}`,q.got/q.wg,`${q.got} / ${q.wg}`]};

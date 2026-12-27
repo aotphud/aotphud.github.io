@@ -21,7 +21,7 @@ function say(name0,txt0){if(skipAll)return Promise.resolve();return new Promise(
 /* 縦に並ぶ大きなボタン。d は説明、go があれば画面を閉じずにその場で実行する */
 /* どの画面からでもタイトルへ。踊っている最中だけは、まず一時停止して確かめる */
 function goMenu(){if(atTop)return;if(G&&!G.over&&Clock.on&&!paused){pauseGame();return}
-  epoch++;if(onLeave){const f=onLeave;onLeave=null;f()}if(G){clearInterval(G.upT);G.over=true;G.done=null}Clock.stop();storyStop();paused=false;G=null;skipAll=false;shake=0;parts.length=pops.length=0;clearIn();over=null;S.ok();if(ac&&ac.state!=='running')ac.resume();title()}
+  epoch++;if(onLeave){const f=onLeave;onLeave=null;f()}if(G){clearInterval(G.upT);G.over=true;G.done=null}Clock.stop();storyStop();paused=teaching=false;G=null;skipAll=false;shake=0;parts.length=pops.length=0;clearIn();over=null;S.ok();if(ac&&ac.state!=='running')ac.resume();title()}
 function menu(title,items,o={}){return new Promise(r=>{let i=o.i||0;const h=o.h||(items[0].d!==undefined?54:42),gp=8,prev=scene,tot=items.length*(h+gp)+(title?34:0);const top=()=>o.y!==undefined?o.y(tot):Math.max(10,(H-tot)/2),t0=T;
   const rows=()=>{const y=top()+(title?34:0);return items.map((_,k)=>y+k*(h+gp))};
   const go=k=>{if(items[k].off){S.bad();return}if(items[k].go){items[k].go();return}clearIn();over=null;S.ok();r(k)};
@@ -56,20 +56,41 @@ async function pauseGame(){if(paused||!G||G.over)return;paused=true;G.hold=true;
 async function play(st,ups){storyStop();for(;;){G=new Game(st,ups);const q=G;st.init(q);scene=drawGame;pic=null;over=null;cut('#1a1030',2);bindGame();
   const t0=T;over=()=>{const k=T-t0;if(k>2.3){over=null;return}g.globalAlpha=clamp(Math.min(k*5,(2.3-k)*4),0,1);rr(-OX,BY+88,W,58,0,'rgba(34,22,48,.88)');text(st.track?'♪ '+st.track:st.place,160,BY+107,{a:'center',s:11,c:GOLD});text(st.name,160,BY+132,{a:'center',s:21});g.globalAlpha=1};
   const ld=Clock.load(st.song);await sleep(900);{const e=epoch;await ld;if(e!==epoch)return new Promise(()=>{})}if(!q.over){const p=new Promise(r=>q.done=r);Clock.start(st.song,st.bpm);stat('game-play-'+st.id,1);
-   if(st.endless)q.upT=setInterval(async()=>{if(q.wantUp&&!q.over&&!paused){q.wantUp=0;paused=true;q.hold=true;if(ac)await ac.suspend();const u=await pickUp(q.ups);if(u)q.ups.push(u);if(u==='heart'){q.maxH++;q.hearts++}if(ac)await ac.resume();paused=false;q.hold=false;bindGame()}},200);
+   if(st.endless)q.upT=setInterval(async()=>{if((q.wantUp||q.lesson)&&!q.over&&!paused){const up=q.wantUp;q.wantUp=0;paused=true;q.hold=true;if(ac)await ac.suspend();if(up){const u=await pickUp(q.ups,q.st.streak&&['quick']);if(u)q.ups.push(u);if(u==='heart'){q.maxH++;q.hearts++}}if(q.lesson){q.lesson=0;await lesson(q)}else if(ac)await ac.resume();if(q.over)return;paused=false;q.hold=false;bindGame()}},200);
    const r=await p;clearInterval(q.upT);Clock.stop();clearIn();over=null;
    if(r===true&&!st.endless)stat('game-clear-'+st.id,1);
    if(r==='retry')continue;if(r==='quit'){G=null;return null}
    if(st.endless){const nb=q.score>store.best;store.best=Math.max(store.best,q.score);save();const k=await menu(nb&&q.score?'New best!':'Great dancing!',[{t:'One more time'},{t:'Share on X',off:!q.score,go:()=>shareX(q)},{t:'Back to title'}],{tap:(x,y)=>{if(!liveHit(x,y,H/2+134))return false;openLive();return true},draw:y=>{liveBanner(H/2+134);text(`Night ${q.wv}   ${q.score.toLocaleString()}`,160,y-34,{a:'center',s:19});text(`Biggest circle ${q.big}   Best ${store.best.toLocaleString()}`,160,y-13,{a:'center',s:12})},y:t=>(H-t)/2+20});if(k===0)continue;G=null;return null}
    if(!r){const k=await menu('Shall we dance again?',[{t:'Start over'},{t:store.easy?'Turn off Easy':'Try again on Easy'},{t:'Back to title'}]);if(k===1){store.easy=store.easy?0:1;save()}if(k===2){G=null;return null}continue}
    await result(q);const x=q;G=null;return x}}}
+/* 拍子が変わる夜の前に、スティーブが踊ってみせ、いっしょに練習する。失敗はなく、いつでも飛ばせる */
+async function lesson(q){const m=meterOf(q.wv),r=tempoOf(q.wv),N=m.g.length,ep=epoch,need=Math.ceil(8/N)*N;teaching=true;Clock.stop();if(ac)await ac.resume();if(ep!==epoch)return;
+  over=null;skipAll=false;cut('#1a1030',2);show('bg_fest',{cast:[['steve',160,130,-1]]});
+  await say('Steve',`From tonight, we dance in ${meterName(m)}!`);await say('Steve',m.d);const grow=q.wv>50&&BIG===1;if(grow)await say('Steve','And look, the square got bigger!\nTwice as wide, twice as tall.');
+  if(!skipAll)await new Promise(done=>{let hits=0,jd=null,hn=-1,pose=0,face=1,last=-9;pic=null;Clock.run(m,r,0);Clock.layer=3;
+    const fin=()=>{clearIn();over=null;done()},len=k=>m.g[((k%N)+N)%N]/m.q/4;
+    scene=()=>{backdrop('bg_fest',FL.night);const b=Clock.beat(),n=Math.floor(b),fr=b-n,mine=b>=need-.5,cy0=H*.5;
+      if(!mine&&n>=0&&n!==last){last=n;pose=1+(n&3);face=n&1?1:-1;S.step(true,n)}
+      fitText(meterName(m),160,58,240,{a:'center',s:34,c:GOLD});text(b<0?'Listen...':mine?'Now you! Move on every beat':'Watch my feet!',160,84,{a:'center',s:14});
+      meterPips(160,100,Math.min(280,m.len/m.q*14),b,14);
+      const k=1-fr;g.strokeStyle='rgba(255,246,223,.8)';g.lineWidth=2.4;g.beginPath();g.ellipse(160,cy0,22+48*k,10+22*k,0,0,7);g.stroke();g.strokeStyle=GOLD;g.beginPath();g.ellipse(160,cy0,22,10,0,0,7);g.stroke();
+      chr('steve',b<0?0:pose,160,cy0,{z:1.5,flip:face<0,jy:Math.max(0,1-fr*3)*10});
+      if(b>=0&&fr<.6)text(len(n)>1?'Looong':len(n)<1?'Ta!':'Short',160,cy0-86,{a:'center',s:17,c:len(n)>1?TEAL:len(n)<1?ROSE:CREAM});
+      if(jd&&T-jd.t<.4)text(jd.s,160,cy0-70,{a:'center',s:13,c:jd.c});
+      if(mine)text(`${Math.min(hits,need)} / ${need}`,160,cy0+36,{a:'center',s:15,c:GOLD});
+      text('Skip',312,20,{a:'right',s:13,c:'#c9bfe0'});drawPad(null);
+      if(mine&&(hits>=need||b>=need*4))fin()};
+    const hit=(d,lead)=>{const b=Clock.beat(lead||0),n=Math.round(b),er=Clock.err(b,n);if(n<need||n===hn)return;hn=n;const a=Math.abs(er);if(a>q.win()){jd={s:er<0?'Too early':'Too late',c:ROSE,t:T};S.bad();return}
+      const p=a<.055;hits++;pose=1+(n&3);if(d==='L')face=-1;if(d==='R')face=1;jd={s:p?'Perfect!':'Good',c:p?GOLD:CREAM,t:T};S.step(p,hits)};
+    on.dir=hit;on.act=(x,y)=>{if(y!==undefined&&x>262&&y<34)fin();else hit()};on.esc=fin});
+  skipAll=false;pic=null;over=null;teaching=false;scene=drawGame;cut('#1a1030',2);q.marks=[];if(grow)q.grow();Clock.run(m,r,q.n+1);setTimeout(()=>pop(`Night ${q.wv}! ${meterName(m)}`,160,BY+70,{z:18,d:1.6}),300)}
 async function result(q){const st=q.st,ac2=Math.round(100*q.perf/Math.max(1,q.perf+q.good+q.off));const s=[[1,'Finish the dance'],[q.hurt===0,'Never get hit'],[st.three?st.three(q):q.n<=st.par,st.threeT||`Finish in ${st.par} beats`]];const n=s.filter(a=>a[0]).length;store.stars[st.id]=Math.max(store.stars[st.id]||0,n);save();
   const t0=T;await new Promise(r=>{over=()=>{g.fillStyle='rgba(20,10,34,.62)';g.fillRect(-OX,0,W,H);const y=Math.max(20,H/2-150);panel(24,y,272,270);text(st.name,160,y+30,{a:'center',s:18,c:GOLD});text(q.score.toLocaleString(),160,y+62,{a:'center',s:26});
    s.forEach((a,i)=>{const k=clamp((T-t0-.3-i*.25)*4,0,1),yy=y+96+i*30;star(54,yy-5,11*(a[0]?.4+.6*k:1),a[0]&&k>0);text(a[1],76,yy,{s:13.5,w:700,c:a[0]?CREAM:'#a99cc8',b:0})});
    text(`Perfect ${ac2}%`,48,y+200,{s:12.5,b:0});text(`Biggest circle ${q.big}`,48,y+220,{s:12.5,b:0});text(`Best combo ${q.maxc}`,176,y+200,{s:12.5,b:0});text(`${q.n} beats`,176,y+220,{s:12.5,b:0});if(T-t0>1)text('Tap to go on',160,y+252,{a:'center',s:12,c:GOLD,b:0});liveBanner(y+282)};
    on.dir=()=>{};on.act=on.tap=(x,y)=>{if(T-t0>.9){if(y!==undefined&&liveHit(x,y,Math.max(20,H/2-150)+282)){openLive();return}clearIn();over=null;S.ok();r()}}})}
 function star(x,y,r,f){g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r*.48:r;g.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}g.closePath();g.fillStyle=f?GOLD:'#4a3a60';g.fill();g.strokeStyle=INK;g.lineWidth=1.5;g.stroke()}
-async function pickUp(ups){const c=Object.keys(UP).filter(k=>ups.filter(u=>u===k).length<UP[k].max).sort(()=>Math.random()-.5).slice(0,3);if(!c.length)return null;const k=await menu('Pick a new move',c.map(k=>({t:UP[k].n,d:UP[k].d,r:ups.includes(k)?'x2':''})));return c[k]}
+async function pickUp(ups,no){const c=Object.keys(UP).filter(k=>!(no||[]).includes(k)&&ups.filter(u=>u===k).length<UP[k].max).sort(()=>Math.random()-.5).slice(0,3);if(!c.length)return null;const k=await menu('Pick a new move',c.map(k=>({t:UP[k].n,d:UP[k].d,r:ups.includes(k)?'x2':''})));return c[k]}
 /* ---- 物語 ---- 曲の割り当て */
 const MU={hill:'work',work:'work',sad:'lull',port:'port',smile:'port',lake:'lull',raid:'night',arm:'night',fall:'lull',fix:'lull',wed:'port',end:'lull'};
 const mu=k=>story(MU[k]),mu2=k=>story(k); /* 第1部はオリジナル曲、第2部はバンドの曲 */

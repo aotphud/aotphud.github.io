@@ -1,6 +1,25 @@
 "use strict";
 /* 日本語の文章。英語の文を手がかりに引く */
 const JA={
+"And look, the square got bigger!\nTwice as wide, twice as tall.": "見て、広場も広くなった！\n縦も横も、2倍だよ。",
+"One, two, ta-ta-ta!\nThree quick steps in two beats.": "タン、タン、タタタ！\n2拍のあいだに3歩ふむんだ。",
+"Four steps, then five steps\nin the same time. Squeeze them in!": "4歩ふんだら、次は同じ長さに5歩。\n「い・ち・ご・だ・よ」で均等に！",
+"One, two, ta-ta-ta!\nThen five steps in one bar!": "タン、タン、タタタ！\n次の小節は、5歩を均等に！",
+"Ta!": "タッ",
+"Hit 10 Perfects in a row\nto fill up your BIG POSE!": "「ぴったり」を10回つづけると\n決めポーズがたまる！",
+"A waltz! Count to three,\nnot to four.": "ワルツだ！\n4つじゃなくて、3つ数えて。",
+"Short, short, looong.\nWait a little on the last one!": "タン、タン、ターン。\n最後だけ、ちょっと待つんだ。",
+"Short, looong. Short, looong.\nLike walking with one big shoe!": "タン、ターン。タン、ターン。\n片方だけ大きい靴で歩く感じ！",
+"Looong, looong, short.\nThat is the samba in my gears!": "ターン、ターン、タン。\nぼくの歯車に入ってるサンバだよ！",
+"Three sevens in a row!\nThe looong step moves every time.": "7が3つで21！\n「ターン」の場所が毎回かわるよ。",
+"Looong, short, looong, short, looong.\nThen start again with looong!": "ターン、タン、ターン、タン、ターン。\nそのあとも「ターン」から！",
+"Three short ones,\nthen three looong ones.": "タンを3つ、\nそのあとターンを3つ。",
+"One seven and two fives.\nEven I have to count this one!": "7がひとつと、5がふたつ。\nこれはぼくでも数えないと無理！",
+"Listen...": "よく聞いて…",
+"Watch my feet!": "ぼくの足を見てて！",
+"Now you! Move on every beat": "きみの番！ 拍に合わせて動いて",
+"Looong": "ターン",
+"Short": "タン",
 "Menu": "メニュー",
 "Next live": "次のライブ",
 "Our band": "バンド",
@@ -286,7 +305,7 @@ const JA={
 "They built one hill. Just one.\nThe rest of the city is still flat.": "街に、丘がひとつだけ作られた。\nほかは今も、平らなまま。",
 "It is a very good place to dance.": "踊るのに、とてもいい場所だ。"
 };
-const JARX=[["^Bring (\\d+) more friends$", "あと$1人 つれてきて"], ["^Circle of (\\d+)! \\+(\\d+)$", "$1人の輪！ +$2"], ["^(\\d+) safe!$", "$1人 とどけた！"], ["^Big Parade! \\+(\\d+)$", "大行列ボーナス +$1"], ["^(\\d+) beats left$", "のこり $1拍"], ["^Night (\\d+)! Faster!$", "第$1夜　テンポアップ！"], ["^Night (\\d+)$", "第$1夜"], ["^Night (\\d+)   (.*)$", "第$1夜　$2点"], ["^Biggest circle (\\d+)   Best (.*)$", "最大の輪 $1人　ベスト $2点"], ["^Biggest circle (\\d+)$", "最大の輪 $1人"], ["^Finish in (\\d+) beats$", "$1拍以内にクリア"], ["^Perfect (\\d+)%$", "ぴったり率 $1%"], ["^Best combo (\\d+)$", "最大コンボ $1"], ["^(-?\\d+) beats$", "$1拍"], ["^Steve's Story: Chapter (\\d+)$", "スティーブの物語（第$1章）"], ["^Aftermaths: Chapter (\\d+)$", "Aftermaths（第$1章）"], ["^Dance All Night \\((.*)\\)$", "夜通しの祭り（$1点）"], ["^Now (-?\\d+) ms\\. Do this with earphones$", "今のずれ $1ミリ秒。イヤホンの人は必ず"], ["^Rabbit (\\d)/2  Bird (\\d)/2  Bear (\\d)/2$", "ウサギ $1/2　鳥 $2/2　クマ $3/2"], ["^(\\d+) steps to the top$", "頂上まで あと$1段"], ["^(\\d+ / 6) friends$", "$1人"], ["^(\\d+) friends$", "列 $1人"]].map(a=>[new RegExp(a[0]),a[1]]);
+const JARX=[["^From tonight, we dance in (.+)!$", "今夜からは、$1で踊るよ！"], ["^Night (\\d+)! (?!Faster)(.+)$", "第$1夜　$2！"], ["^Night (\\d+)  (\\S.*)$", "第$1夜　$2"], ["^Perfect (\\d+) \\/ (\\d+)$", "ぴったり $1 / $2"], ["^Bring (\\d+) more friends$", "あと$1人 つれてきて"], ["^Circle of (\\d+)! \\+(\\d+)$", "$1人の輪！ +$2"], ["^(\\d+) safe!$", "$1人 とどけた！"], ["^Big Parade! \\+(\\d+)$", "大行列ボーナス +$1"], ["^(\\d+) beats left$", "のこり $1拍"], ["^Night (\\d+)! Faster!$", "第$1夜　テンポアップ！"], ["^Night (\\d+)$", "第$1夜"], ["^Night (\\d+)   (.*)$", "第$1夜　$2点"], ["^Biggest circle (\\d+)   Best (.*)$", "最大の輪 $1人　ベスト $2点"], ["^Biggest circle (\\d+)$", "最大の輪 $1人"], ["^Finish in (\\d+) beats$", "$1拍以内にクリア"], ["^Perfect (\\d+)%$", "ぴったり率 $1%"], ["^Best combo (\\d+)$", "最大コンボ $1"], ["^(-?\\d+) beats$", "$1拍"], ["^Steve's Story: Chapter (\\d+)$", "スティーブの物語（第$1章）"], ["^Aftermaths: Chapter (\\d+)$", "Aftermaths（第$1章）"], ["^Dance All Night \\((.*)\\)$", "夜通しの祭り（$1点）"], ["^Now (-?\\d+) ms\\. Do this with earphones$", "今のずれ $1ミリ秒。イヤホンの人は必ず"], ["^Rabbit (\\d)/2  Bird (\\d)/2  Bear (\\d)/2$", "ウサギ $1/2　鳥 $2/2　クマ $3/2"], ["^(\\d+) steps to the top$", "頂上まで あと$1段"], ["^(\\d+ / 6) friends$", "$1人"], ["^(\\d+) friends$", "列 $1人"]].map(a=>[new RegExp(a[0]),a[1]]);
 const isJa=()=>store.lang==='ja';
 function tr(s){if(!isJa()||typeof s!=='string'||!/[A-Za-z]{2}/.test(s))return s;const d=JA[s];if(d!==undefined)return d;for(const[r,b]of JARX)if(r.test(s))return s.replace(r,b);
   const m=/^(\d+)  (.+?)  (\u2605*)$/.exec(s);if(m)return`${m[1]}\u3000${tr(m[2])}\u3000${m[3]}`;window.__miss&&__miss.add(s);return s}
