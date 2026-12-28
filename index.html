@@ -35,6 +35,7 @@ table.t{border-collapse:collapse;width:100%;font-size:14px}table.t td{border:1px
 .mq span{display:inline-block;padding-left:100%;animation:m 20s linear infinite}@keyframes m{to{transform:translateX(-100%)}}
 .cnt{display:inline-block;background:#000;color:#0f0;font:bold 16px monospace;padding:1px 6px;letter-spacing:3px;border:2px inset #888}
 .menu{width:100%;border:3px outset #999;border-collapse:collapse;margin:16px 0;font-size:14px}.menu td{border:1px solid #999;padding:8px 4px;text-align:center}
+.next{border:3px double var(--red);padding:8px 12px;margin:16px 0}.next p{margin:0}.next a{display:block;padding:6px 0}.next a+a{border-top:1px dotted #999}
 .new{color:var(--red);font-size:11px;font-weight:bold}
 </style>
 <div class="mq"><span>Aftermaths of the perfect horizontal urban development official website ／ 次回ライブ 2027.01.04 西永福JAM ／ ブラウザゲーム「Steve vs the traditional dance」公開中</span></div>
@@ -44,6 +45,8 @@ table.t{border-collapse:collapse;width:100%;font-size:14px}table.t td{border:1px
 <table class="menu"><tr>
 <td><a href="#about">About</a></td><td><a href="#member">Member</a></td><td><a href="#disco">Discography</a></td></tr><tr>
 <td><a href="#live">Live</a></td><td><a href="#game">Game</a> <span class="new">NEW</span></td><td><a href="#contact">Contact</a></td></tr></table>
+
+<div class="next" id="next" hidden><p><b style="color:var(--red)">次のライブ</b></p></div>
 
 <p class="c" style="margin:20px 0 0"><a href="steve/"><img src="steve/banner.png" width="1200" height="630" alt="ブラウザゲーム「Steve vs the traditional dance」で遊ぶ" style="display:block;width:100%;height:auto;border:3px outset #999"></a></p>
 <p class="c" style="margin:6px 0 0"><span class="new">NEW</span> <a href="steve/"><b>ブラウザゲーム公開！ 無料で遊べます</b></a></p>
@@ -169,12 +172,18 @@ document.getElementById('pastt').innerHTML=P.map(r=>'<tr><td>'+r[0]+'</td><td><b
 const g=k=>{try{return localStorage.getItem(k)}catch(e){return null}},s=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const n=(+g('aot_cnt')||0)+1;s('aot_cnt',n);
 document.getElementById('cnt').textContent=String(n).padStart(6,'0');
+/* ページ上部の「次のライブ」。Upcoming の表から近い2本を読むので、表を直せばここも変わる */
+{const today=new Date(Date.now()+9*36e5).toISOString().slice(0,10).replace(/-/g,'.'),box=document.getElementById('next');
+[...document.querySelectorAll('#live ~ table.t')].filter(t=>t.id!=='pastt').flatMap(t=>[...t.rows]).map(w=>{const c=w.cells[1];if(!c)return null;const d=c.cloneNode(true);d.querySelectorAll('br').forEach(x=>x.replaceWith('\n'));const L=d.textContent.split('\n').map(x=>x.trim());return{d:w.cells[0].textContent.trim(),p:L[0],o:L.find(x=>/^OPEN/.test(x)),solo:L.some(x=>x.includes('個人枠'))}})
+.filter(v=>v&&/^\d{4}\.\d\d\.\d\d/.test(v.d)&&v.d.slice(0,10)>=today).sort((a,b)=>a.d<b.d?-1:1).slice(0,2)
+.forEach(v=>{const a=document.createElement('a'),b=document.createElement('b'),i=document.createElement('span');a.href='#live';a.dataset.next='';b.textContent=v.d+' '+v.p;i.className='s';i.textContent=[v.o,v.solo?'※メンバーの個人枠':''].filter(Boolean).join(' ');a.append(b,document.createElement('br'),i);box.append(a);box.hidden=false})}
 /* アクセス計測（GoatCounter）。リンクはURLで見分けるので、Live欄を書き換えても計測は続く */
 const ev=p=>{try{window.goatcounter.count({path:p,title:p,event:true})}catch(e){}};
 const live=document.getElementById('live'),con=document.getElementById('contact');
 const inLive=a=>live.compareDocumentPosition(a)&4&&con.compareDocumentPosition(a)&2;
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href]');if(!a)return;const h=a.getAttribute('href');
   if(/^steve\//.test(h))ev('site-game');
+  else if('next' in a.dataset)ev('site-next-live');
   else if(h==='#live')ev('site-live-menu');
   else if(/^https:\/\/(www\.)?instagram\.com\//.test(h))ev('site-instagram');
   else if(/^https:\/\/(x|twitter)\.com\//.test(h))ev('site-x');
