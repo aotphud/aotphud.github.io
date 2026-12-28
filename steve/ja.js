@@ -7,7 +7,7 @@ const JA={
 "One, two, ta-ta-ta!\nThen five steps in one bar!": "タン、タン、タタタ！\n次の小節は、5歩を均等に！",
 "Ta!": "タッ",
 "Hit 10 Perfects in a row\nto fill up your BIG POSE!": "「ぴったり」を10回つづけると\n決めポーズがたまる！",
-"A waltz! Count to three,\nnot to four.": "ワルツだ！\n4つじゃなくて、3つ数えて。",
+"A waltz! Three short ones,\nthen two looong ones.": "ワルツだ！ タンを3つ、\nそのあとターンを2つ。",
 "Short, short, looong.\nWait a little on the last one!": "タン、タン、ターン。\n最後だけ、ちょっと待つんだ。",
 "Short, looong. Short, looong.\nLike walking with one big shoe!": "タン、ターン。タン、ターン。\n片方だけ大きい靴で歩く感じ！",
 "Looong, looong, short.\nThat is the samba in my gears!": "ターン、ターン、タン。\nぼくの歯車に入ってるサンバだよ！",
