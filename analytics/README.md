@@ -6,6 +6,7 @@
 |---|---|
 | `site-live-view` | サイトでライブ情報の表まで見た |
 | `site-live-menu` | メニューの「Live」を押した |
+| `site-next-live` | ページ上部の「次のライブ」を押した |
 | `site-live-ticket` | ライブ欄の「詳細・チケット」などのリンクを押した |
 | `site-game` | サイトからゲームを開いた |
 | `site-x` / `site-instagram` | SNSのリンクを押した |
