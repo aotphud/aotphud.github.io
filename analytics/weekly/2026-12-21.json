@@ -1,0 +1,48 @@
+{
+  "week": "2026-12-21/2026-12-27",
+  "collected_at": "2026-12-28T10:35+09:00",
+  "visits": 36,
+  "pages": {
+    "/steve": 22,
+    "/": 14
+  },
+  "events": {
+    "game-start": 11,
+    "game-play-port": 6,
+    "game-play-work": 4,
+    "game-play-guard": 4,
+    "game-clear-port": 4,
+    "game-clear-work": 4,
+    "game-play-endless": 3,
+    "site-live-view": 3,
+    "game-clear-guard": 2,
+    "game-play-evac": 2,
+    "game-play-fest": 2,
+    "game-listen": 2,
+    "game-share-x": 1,
+    "game-play-hill": 1,
+    "game-clear-evac": 1,
+    "game-live": 1,
+    "site-live-menu": 1,
+    "site-game": 1
+  },
+  "referrers": {
+    "(直接・不明)": 15,
+    "t.co": 11,
+    "www.facebook.com": 7,
+    "github.com": 1,
+    "l.instagram.com": 1
+  },
+  "campaigns": {},
+  "devices": {
+    "phone": 27,
+    "desktop": 2,
+    "desktophd": 8
+  },
+  "countries": {
+    "Japan": 29,
+    "United States": 4,
+    "Ireland": 3,
+    "Sweden": 1
+  }
+}
